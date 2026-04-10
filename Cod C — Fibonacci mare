@@ -1,0 +1,212 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+// numar maxim de cifre pentru numerele mari
+// aici am pus foarte mare deoarece Fibonacci creste foarte rapid
+#define MAX_DIGITS 300000
+
+// structura pentru un numar foarte mare
+// deoarece tipul int normal nu poate tine numere foarte mari
+// salvam fiecare cifra separat intr-un tablou
+typedef struct {
+    int digits[MAX_DIGITS]; // fiecare element este o cifra
+    int size;               // cate cifre are numarul
+} BigInt;
+
+
+// seteaza numarul mare la valoarea 0
+void set_zero(BigInt *x) {
+
+    // numarul 0 are o singura cifra
+    x->size = 1;
+
+    // cifra este 0
+    x->digits[0] = 0;
+}
+
+
+// seteaza numarul mare la valoarea 1
+void set_one(BigInt *x) {
+
+    x->size = 1;
+    x->digits[0] = 1;
+}
+
+
+// copiaza un numar mare in altul
+// practic dest = src
+void copy_bigint(BigInt *dest, BigInt *src) {
+
+    // copiem dimensiunea
+    dest->size = src->size;
+
+    // copiem fiecare cifra
+    for (int i = 0; i < src->size; i++) {
+
+        dest->digits[i] = src->digits[i];
+    }
+}
+
+
+// adunarea a doua numere foarte mari
+// functioneaza ca adunarea pe hartie cu transport
+void add_bigint(BigInt *a, BigInt *b, BigInt *res) {
+
+    int carry = 0;
+
+    // luam dimensiunea maxima dintre cele doua
+    int maxSize = (a->size > b->size) ? a->size : b->size;
+
+    // parcurgem fiecare cifra
+    for (int i = 0; i < maxSize || carry; i++) {
+
+        int sum = carry;
+
+        // daca exista cifra in primul numar
+        if (i < a->size)
+            sum += a->digits[i];
+
+        // daca exista cifra in al doilea numar
+        if (i < b->size)
+            sum += b->digits[i];
+
+        // cifra rezultata
+        res->digits[i] = sum % 10;
+
+        // transportul pentru urmatoarea cifra
+        carry = sum / 10;
+
+        // actualizam dimensiunea rezultatului
+        res->size = i + 1;
+    }
+}
+
+
+// afiseaza numarul mare
+void print_bigint(BigInt *x) {
+
+    // afisam cifrele invers deoarece ele sunt salvate invers
+    // cifra unitatilor este la pozitia 0
+    for (int i = x->size - 1; i >= 0; i--) {
+
+        printf("%d", x->digits[i]);
+    }
+
+    printf("\n");
+}
+
+
+// calculeaza Fibonacci folosind numere mari
+// deoarece pentru valori mari rezultatul depaseste tipul int
+void fibonacci_bigint(int n, BigInt *result) {
+
+    BigInt a, b, c;
+
+    // fib(0)
+    set_zero(&a);
+
+    // fib(1)
+    set_one(&b);
+
+    // caz special
+    if (n == 0) {
+
+        copy_bigint(result, &a);
+
+        return;
+    }
+
+    // alt caz simplu
+    if (n == 1) {
+
+        copy_bigint(result, &b);
+
+        return;
+    }
+
+    // calcul iterativ Fibonacci
+    // fiecare numar este suma celor doua precedente
+    for (int i = 2; i <= n; i++) {
+
+        // c = a + b
+        add_bigint(&a, &b, &c);
+
+        // mutam valorile pentru urmatoarea iteratie
+        copy_bigint(&a, &b);
+
+        copy_bigint(&b, &c);
+    }
+
+    // rezultatul final este in b
+    copy_bigint(result, &b);
+}
+
+
+// analiza empirica pentru diferite valori de N
+// aici vedem cat timp dureaza calculul Fibonacci
+void empirical_analysis_fibonacci() {
+
+    int values[] = {50, 100, 1000, 10000, 100000, 1000000};
+
+    int count = 6;
+
+    BigInt result;
+
+    printf("\nAnaliza empirica Fibonacci:\n");
+
+    printf("-------------------------------------------------\n");
+
+    printf("%12s %20s\n", "N", "Timp(sec)");
+
+    printf("-------------------------------------------------\n");
+
+    for (int i = 0; i < count; i++) {
+
+        // salvam momentul de start
+        clock_t start = clock();
+
+        fibonacci_bigint(values[i], &result);
+
+        // momentul final
+        clock_t end = clock();
+
+        // calculam timpul
+        double t = (double)(end - start) / CLOCKS_PER_SEC;
+
+        printf("%12d %20.6f\n", values[i], t);
+    }
+
+    printf("-------------------------------------------------\n");
+}
+
+
+int main() {
+
+    int n;
+
+    BigInt result;
+
+    printf("Introduceti N pentru Fibonacci: ");
+
+    scanf("%d", &n);
+
+    // pornim masurarea timpului
+    clock_t start = clock();
+
+    fibonacci_bigint(n, &result);
+
+    clock_t end = clock();
+
+    printf("fib(%d) = ", n);
+
+    print_bigint(&result);
+
+    printf("Timp executie: %.6f secunde\n",
+           (double)(end - start) / CLOCKS_PER_SEC);
+
+    // rulam analiza empirica
+    empirical_analysis_fibonacci();
+
+    return 0;
+}
