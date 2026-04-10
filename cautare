@@ -1,0 +1,349 @@
+//Cod C — căutare
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+// pointer global spre tablou
+// folosim pointer deoarece tabloul este alocat dinamic
+int *a = NULL;
+
+// variabila globala pentru dimensiunea tabloului
+int n = 0;
+
+
+// aceasta functie este folosita de qsort
+// qsort are nevoie de o functie care compara doua valori
+int cmp_int(const void *x, const void *y) {
+
+    // transformam pointerii generici (void*) in pointeri int
+    // si apoi facem diferenta dintre valori
+    return (*(int*)x - *(int*)y);
+}
+
+
+void init_array() {
+
+    // daca deja exista tablou alocat
+    // atunci il stergem ca sa nu avem memory leak
+    if (a != NULL) free(a);
+
+    printf("Introduceti dimensiunea tabloului: ");
+    scanf("%d", &n);
+
+    // alocam memorie pentru n elemente
+    // fiecare element este de tip int
+    a = (int*)malloc(n * sizeof(int));
+
+    // verificam daca malloc a reusit
+    if (a == NULL) {
+        printf("Eroare la alocare!\n");
+        exit(1);
+    }
+
+    // generam valori random pentru tablou
+    // rand() % 100000 inseamna valori intre 0 si 99999
+    for (int i = 0; i < n; i++) {
+        a[i] = rand() % 100000;
+    }
+
+    printf("Tabloul a fost initializat.\n");
+}
+
+
+void print_array() {
+
+    // daca tabloul nu exista nu putem afisa nimic
+    if (a == NULL) {
+        printf("Tabloul nu este initializat!\n");
+        return;
+    }
+
+    // afisam fiecare element
+    for (int i = 0; i < n; i++) {
+        printf("%d ", a[i]);
+    }
+
+    printf("\n");
+}
+
+
+void free_array() {
+
+    // eliberam memoria folosita de tablou
+    if (a != NULL) {
+
+        free(a);
+
+        // punem pointerul NULL ca sa nu pointeze spre memorie invalida
+        a = NULL;
+
+        // resetam dimensiunea
+        n = 0;
+
+        printf("Memoria a fost eliberata.\n");
+    }
+}
+
+
+// cautare liniara
+// verifica fiecare element pe rand
+int linear_search(int v[], int size, int x) {
+
+    for (int i = 0; i < size; i++) {
+
+        // daca gasim valoarea oprim cautarea
+        if (v[i] == x)
+            return i;
+    }
+
+    // daca nu exista elementul returnam -1
+    return -1;
+}
+
+
+// cautare binara
+// functioneaza doar pe tablou sortat
+int binary_search(int v[], int size, int x) {
+
+    int left = 0;
+    int right = size - 1;
+
+    // repetam pana intervalul devine invalid
+    while (left <= right) {
+
+        // luam elementul din mijloc
+        int mid = (left + right) / 2;
+
+        // daca este exact elementul cautat
+        if (v[mid] == x)
+            return mid;
+
+        // daca elementul din mijloc este mai mic
+        // atunci cautam in partea dreapta
+        else if (v[mid] < x)
+            left = mid + 1;
+
+        // altfel cautam in partea stanga
+        else
+            right = mid - 1;
+    }
+
+    // daca nu a fost gasit
+    return -1;
+}
+
+
+void search_linear() {
+
+    // verificam daca tabloul exista
+    if (a == NULL) {
+        printf("Tabloul nu este initializat!\n");
+        return;
+    }
+
+    int x;
+
+    printf("Numarul cautat: ");
+    scanf("%d", &x);
+
+    // salvam momentul inceperii cautarii
+    clock_t start = clock();
+
+    int pos = linear_search(a, n, x);
+
+    // momentul final
+    clock_t end = clock();
+
+    if (pos == -1)
+        printf("Elementul nu a fost gasit.\n");
+    else
+        printf("Elementul a fost gasit pe pozitia %d.\n", pos);
+
+    // calculam timpul de executie
+    printf("Timp executie: %.6f secunde\n",
+           (double)(end - start) / CLOCKS_PER_SEC);
+}
+
+
+void search_binary() {
+
+    if (a == NULL) {
+        printf("Tabloul nu este initializat!\n");
+        return;
+    }
+
+    // facem o copie a tabloului
+    // deoarece pentru cautare binara trebuie sortat
+    int *b = (int*)malloc(n * sizeof(int));
+
+    for (int i = 0; i < n; i++)
+        b[i] = a[i];
+
+    // sortam tabloul folosind qsort
+    // qsort este functie din libraria C
+    qsort(b, n, sizeof(int), cmp_int);
+
+    int x;
+
+    printf("Numarul cautat: ");
+    scanf("%d", &x);
+
+    clock_t start = clock();
+
+    int pos = binary_search(b, n, x);
+
+    clock_t end = clock();
+
+    if (pos == -1)
+        printf("Elementul nu a fost gasit.\n");
+    else
+        printf("Elementul a fost gasit in tabloul sortat pe pozitia %d.\n", pos);
+
+    printf("Timp executie: %.6f secunde\n",
+           (double)(end - start) / CLOCKS_PER_SEC);
+
+    // eliberam copia tabloului
+    free(b);
+}
+
+
+void empirical_analysis_search() {
+
+    // dimensiuni diferite pentru test
+    int sizes[] = {100, 1000, 10000, 100000};
+
+    int tests = 4;
+
+    printf("\nAnaliza empirica pentru 10000 cautari:\n");
+
+    printf("------------------------------------------------------\n");
+    printf("%10s %15s %15s\n", "N", "Linear", "Binary");
+    printf("------------------------------------------------------\n");
+
+    for (int i = 0; i < tests; i++) {
+
+        int N = sizes[i];
+
+        // cream un tablou random
+        int *v = (int*)malloc(N * sizeof(int));
+
+        for (int j = 0; j < N; j++) {
+            v[j] = rand() % 100000;
+        }
+
+        // facem o copie pentru cautarea binara
+        int *sorted = (int*)malloc(N * sizeof(int));
+
+        for (int j = 0; j < N; j++)
+            sorted[j] = v[j];
+
+        // sortam copia
+        qsort(sorted, N, sizeof(int), cmp_int);
+
+        // test pentru cautare liniara
+        clock_t start1 = clock();
+
+        for (int k = 0; k < 10000; k++) {
+
+            int x = rand() % 100000;
+
+            linear_search(v, N, x);
+        }
+
+        clock_t end1 = clock();
+
+        // test pentru cautare binara
+        clock_t start2 = clock();
+
+        for (int k = 0; k < 10000; k++) {
+
+            int x = rand() % 100000;
+
+            binary_search(sorted, N, x);
+        }
+
+        clock_t end2 = clock();
+
+        double t1 = (double)(end1 - start1) / CLOCKS_PER_SEC;
+        double t2 = (double)(end2 - start2) / CLOCKS_PER_SEC;
+
+        printf("%10d %15.6f %15.6f\n", N, t1, t2);
+
+        free(v);
+        free(sorted);
+    }
+
+    printf("------------------------------------------------------\n");
+}
+
+
+void menu_search() {
+
+    int option;
+
+    // meniul ruleaza pana utilizatorul alege 0
+    do {
+
+        printf("\n===== MENIU CAUTARE =====\n");
+
+        printf("1. Initializare tablou\n");
+        printf("2. Afisare tablou\n");
+        printf("3. Eliberare memorie\n");
+        printf("4. Cautare liniara\n");
+        printf("5. Cautare binara\n");
+        printf("6. Analiza empirica\n");
+        printf("0. Iesire\n");
+
+        printf("Alege optiunea: ");
+
+        scanf("%d", &option);
+
+        switch (option) {
+
+            case 1:
+                init_array();
+                break;
+
+            case 2:
+                print_array();
+                break;
+
+            case 3:
+                free_array();
+                break;
+
+            case 4:
+                search_linear();
+                break;
+
+            case 5:
+                search_binary();
+                break;
+
+            case 6:
+                empirical_analysis_search();
+                break;
+
+            case 0:
+                break;
+
+            default:
+                printf("Optiune invalida!\n");
+        }
+
+    } while (option != 0);
+
+    free_array();
+}
+
+
+int main() {
+
+    // initializam generatorul de numere random
+    srand((unsigned)time(NULL));
+
+    // pornim meniul programului
+    menu_search();
+
+    return 0;
+}
